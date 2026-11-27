@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>答题</title>
+<style>
+*{box-sizing:border-box;font-family:system-ui, sans-serif;}
+body{max-width:620px;margin:30px auto;padding:0 20px;background:#f4f7fa;}
+.box{background:#fff;padding:24px;border-radius:12px;box-shadow:0 2px 10px #00000018;}
+.btn-group{display:flex;gap:10px;margin-bottom:20px;flex-wrap:wrap;}
+button{padding:10px 16px;border:none;border-radius:8px;font-size:16px;cursor:pointer;}
+.btn-yu{background:#ff7b7b;color:#fff;}
+.btn-shu{background:#42a5f5;color:#fff;}
+.btn-ying{background:#66bb6a;color:#fff;}
+#q-title{font-size:20px;font-weight:bold;margin:16px 0;}
+#q-content{font-size:18px;margin:12px 0;line-height:1.6;}
+#input-answer{width:100%;padding:10px;font-size:16px;margin:10px 0;border:1px solid #ccc;border-radius:8px;}
+#result{font-size:18px;font-weight:bold;margin:8px 0;}
+.right{color:#28a745;}
+.wrong{color:#dc3545;}
+#ans{color:#227722;font-size:17px;margin-top:12px;display:none;}
+#nextBtn{margin-top:16px;background:#777;color:#fff;}
+/* 弹窗 */
+.modal{
+  display:none;
+  position:fixed;inset:0;
+  background:rgba(0,0,0,0.75);
+  align-items:center;justify-content:center;
+  z-index:999;
+}
+.modal-content{
+  background:#fff;padding:20px;border-radius:10px;width:90%;max-width:480px;
+}
+video{width:100%;border-radius:8px;}
+#tip-text{margin:10px 0;color:#333;}
+#unlockBtn{background:#28a745;color:#fff;}
+#unlockBtn:disabled{background:#999;cursor:not-allowed;}
+#closeModal{background:#dc3545;color:#fff;margin-left:10px;}
+</style>
+</head>
+<body>
+<div class="box">
+  <div class="btn-group">
+    <button class="btn-yu" onclick="getQuestion('yuwen')">语文</button>
+    <button class="btn-shu" onclick="getQuestion('shuxue')">数学</button>
+    <button class="btn-ying" onclick="getQuestion('yingyu')">英语</button>
+  </div>
+  <div id="q-title">请选择科目开始答题</div>
+  <div id="q-content"></div>
+  <input id="input-answer" placeholder="在这里输入你的答案">
+  <div>
+    <button onclick="checkAnswer()">提交批改</button>
+    <button id="watchAdBtn" onclick="openAdModal()">观看视频解锁答案</button>
+  </div>
+  <div id="result"></div>
+  <div id="ans"></div>
+  <button id="nextBtn" onclick="getQuestion(currentType)">下一题</button>
+</div>
+<!-- 视频广告弹窗 -->
+<div class="modal" id="adModal">
+  <div class="modal-content">
+    <h3 id="adName">广告</h3>
+    <video id="adVideo" controls>
+      <source src="1.mp4" type="video/mp4">
+      你的浏览器不支持视频
+    </video>
+    <div id="tip-text">剩余时间：<span id="countdown">30</span> 秒</div>
+    <button id="unlockBtn" onclick="tryUnlock()" disabled>解锁答案</button>
+    <button id="closeModal" onclick="closeAdModal()">关闭</button>
+  </div>
+</div>
+<script>
+const bank = {
+  yuwen: [
+    {q:"“床前明月光”的下一句是什么？",a:"疑是地上霜"},
+    {q:"《静夜思》作者是谁？",a:"李白"},
+    {q:"“欲穷千里目”的下一句？",a:"更上一层楼"},
+    {q:"“谁知盘中餐”的下一句？",a:"粒粒皆辛苦"},
+    {q:"“春眠不觉晓”的下一句？",a:"处处闻啼鸟"}
+  ],
+  shuxue: [
+    {q:"36 + 45 = ？",a:"81"},
+    {q:"7 × 8 = ？",a:"56"},
+    {q:"100 − 27 = ？",a:"73"},
+    {q:"正方形有几条边？",a:"4条"},
+    {q:"56 ÷ 7 = ？",a:"8"}
+  ],
+  yingyu: [
+    {q:"apple 中文意思？",a:"苹果"},
+    {q:"cat 中文意思？",a:"猫"},
+    {q:"Hello 中文意思？",a:"你好"},
+    {q:"dog 中文意思？",a:"狗"},
+    {q:"book 中文意思？",a:"书本"}
+  ]
+}
+let currentType = ""
+let nowItem = null
+let timer = null
+let remainTime = 30
+let canUnlock = false
+function getQuestion(type){
+  currentType = type
+  const arr = bank[type]
+  const r = Math.floor(Math.random() * arr.length)
+  nowItem = arr[r]
+  document.getElementById("q-title").innerText = {
+    yuwen:"📖 语文题",
+    shuxue:"🔢 数学题",
+    yingyu:"🔤 英语题"
+  }[type]
+  document.getElementById("q-content").innerText = nowItem.q
+  document.getElementById("ans").style.display = "none"
+  document.getElementById("ans").innerText = "答案：" + nowItem.a
+  document.getElementById("input-answer").value = ""
+  document.getElementById("result").innerText = ""
+  canUnlock = false
+  remainTime = 30
+}
+// 判对错（忽略空格、大小写）
+function checkAnswer(){
+  const user = document.getElementById("input-answer").value.trim().toLowerCase()
+  const right = nowItem.a.trim().toLowerCase()
+  if(user === right){
+    document.getElementById("result").className = "right"
+    document.getElementById("result").innerText = "✅ 答对啦！"
+  }else{
+    document.getElementById("result").className = "wrong"
+    document.getElementById("result").innerText = "❌ 答错了"
+  }
+}
+function openAdModal(){
+  document.getElementById("adModal").style.display = "flex"
+  remainTime = 30
+  document.getElementById("countdown").innerText = remainTime
+  document.getElementById("unlockBtn").disabled = true
+  canUnlock = false
+  clearInterval(timer)
+  timer = setInterval(()=>{
+    remainTime--
+    document.getElementById("countdown").innerText = remainTime
+    if(remainTime <= 0){
+      clearInterval(timer)
+      canUnlock = true
+      document.getElementById("unlockBtn").disabled = false
+    }
+  },1000)
+}
+function tryUnlock(){
+  if(canUnlock === true){
+    document.getElementById("ans").style.display = "block"
+    closeAdModal()
+  }else{
+    alert("还没看完30秒，不能解锁答案！")
+  }
+}
+function closeAdModal(){
+  clearInterval(timer)
+  document.getElementById("adModal").style.display = "none"
+  document.getElementById("adVideo").pause()
+}
+</script>
+</body>
+</html>
